@@ -1,0 +1,214 @@
+import heapq
+from datetime import datetime
+from uuid import uuid4
+
+from budget_app.models import Transaction
+
+
+def validate_date(date: str) -> None:
+    try:
+        parsed_date = datetime.strptime(date, "%Y-%m-%d")
+
+        if parsed_date.date().isoformat() != date:
+            raise ValueError
+
+    except ValueError:
+        raise ValueError("날짜는 YYYY-MM-DD 형식으로 입력하세요.")
+
+
+def validate_month(month: str) -> None:
+    try:
+        parsed_month = datetime.strptime(month, "%Y-%m")
+
+        if parsed_month.strftime("%Y-%m") != month:
+            raise ValueError
+
+    except ValueError:
+        raise ValueError("월은 YYYY-MM 형식으로 입력하세요.")
+
+
+def validate_amount(amount: int) -> None:
+    if type(amount) is not int or amount <= 0:
+        raise ValueError("금액은 1 이상의 정수여야 합니다.")
+
+
+def validate_type(transaction_type: str) -> None:
+    if transaction_type not in ["income", "expense"]:
+        raise ValueError("거래 유형은 income 또는 expense여야 합니다.")
+
+
+def add_transaction(repository, date, transaction_type,
+                    category, amount, memo="", tags=None):
+
+    validate_date(date)
+    validate_type(transaction_type)
+    validate_amount(amount)
+
+    transaction = Transaction(
+        id=str(uuid4()),
+        date=date,
+        type=transaction_type,
+        category=category,
+        amount=amount,
+        memo=memo,
+        tags=tags if tags is not None else []
+    )
+
+    repository.add(transaction)
+
+    return transaction
+
+
+def list_transactions(repository, limit=10):
+    validate_amount(limit)
+
+    records = heapq.nlargest(
+        limit,
+        enumerate(repository.read_all()),
+        key=lambda item: (item[1].date, item[0])
+    )
+
+    for index, transaction in records:
+        yield transaction
+
+
+def find_transaction(repository, transaction_id):
+    for transaction in repository.read_all():
+        if transaction.id == transaction_id:
+            return transaction
+
+    raise ValueError("해당 ID의 거래가 존재하지 않습니다.")
+
+
+def update_transaction(repository, transaction_id, date,
+                       transaction_type, category, amount,
+                       memo="", tags=None):
+
+    find_transaction(repository, transaction_id)
+
+    validate_date(date)
+    validate_type(transaction_type)
+    validate_amount(amount)
+
+    updated = Transaction(
+        id=transaction_id,
+        date=date,
+        type=transaction_type,
+        category=category,
+        amount=amount,
+        memo=memo,
+        tags=tags if tags is not None else []
+    )
+
+    def modified_transactions():
+        inserted = False
+
+        for transaction in repository.read_all():
+            if transaction.id == transaction_id:
+                continue
+
+            if not inserted and updated.date >= transaction.date:
+                yield updated
+                inserted = True
+
+            yield transaction
+
+        if not inserted:
+            yield updated
+
+    repository.rewrite(modified_transactions())
+
+    return updated
+
+
+def delete_transaction(repository, transaction_id):
+    deleted = find_transaction(repository, transaction_id)
+
+    def remaining_transactions():
+        for transaction in repository.read_all():
+            if transaction.id != transaction_id:
+                yield transaction
+
+    repository.rewrite(remaining_transactions())
+
+    return deleted
+
+
+def search_transactions(repository, from_date=None,
+                        to_date=None, category=None,
+                        transaction_type=None, q=None, tag=None):
+
+    if from_date is not None:
+        validate_date(from_date)
+
+    if to_date is not None:
+        validate_date(to_date)
+
+    if from_date and to_date and from_date > to_date:
+        raise ValueError("시작 날짜는 종료 날짜보다 늦을 수 없습니다.")
+
+    if transaction_type is not None:
+        validate_type(transaction_type)
+
+    for transaction in repository.read_all():
+
+        if from_date and transaction.date < from_date:
+            continue
+
+        if to_date and transaction.date > to_date:
+            continue
+
+        if category and transaction.category != category:
+            continue
+
+        if transaction_type and transaction.type != transaction_type:
+            continue
+
+        if q and q not in transaction.memo:
+            continue
+
+        if tag and tag not in transaction.tags:
+            continue
+
+        yield transaction
+
+
+def monthly_summary(repository, month, top_n=3):
+
+    validate_month(month)
+
+    income = 0
+    expense = 0
+    category_expenses = {}
+
+    for transaction in repository.read_all():
+
+        if not transaction.date.startswith(month):
+            continue
+
+        if transaction.type == "income":
+            income += transaction.amount
+
+        elif transaction.type == "expense":
+            expense += transaction.amount
+
+            category = transaction.category
+
+            category_expenses[category] = (
+                category_expenses.get(category, 0)
+                + transaction.amount
+            )
+
+    top_expenses = heapq.nlargest(
+        top_n,
+        category_expenses.items(),
+        key=lambda item: item[1]
+    )
+
+    return {
+        "month": month,
+        "income": income,
+        "expense": expense,
+        "balance": income - expense,
+        "top_expenses": top_expenses
+    }
