@@ -1,8 +1,10 @@
 
 from datetime import datetime
 
+from budget_app.budget_repository import BudgetRepository
 
-def validate_month(month):
+
+def validate_month(month: str) -> None:
     try:
         parsed_month = datetime.strptime(month, "%Y-%m")
 
@@ -13,7 +15,12 @@ def validate_month(month):
         raise ValueError("월은 YYYY-MM 형식으로 입력하세요.")
 
 
-def set_monthly_budget(budget_repository, month, amount):
+def set_monthly_budget(
+    budget_repository: BudgetRepository,
+    month: str,
+    amount: int
+) -> int:
+
     validate_month(month)
 
     if not isinstance(amount, int) or amount <= 0:
@@ -28,7 +35,11 @@ def set_monthly_budget(budget_repository, month, amount):
     return amount
 
 
-def get_monthly_budget(budget_repository, month):
+def get_monthly_budget(
+    budget_repository: BudgetRepository,
+    month: str
+) -> int | None:
+
     validate_month(month)
 
     budgets = budget_repository.load()
@@ -37,7 +48,11 @@ def get_monthly_budget(budget_repository, month):
 
 
 # 예산 사용률 계산
-def calculate_budget_usage(budget, expense):
+def calculate_budget_usage(
+    budget: int,
+    expense: int
+) -> float:
+
     if type(budget) is not int or budget <= 0:
         raise ValueError("예산은 1 이상의 정수여야 합니다.")
 

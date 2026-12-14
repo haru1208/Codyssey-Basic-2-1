@@ -1,3 +1,5 @@
+
+import heapq
 import json
 import os
 from pathlib import Path
@@ -8,14 +10,15 @@ from budget_app.models import Transaction
 
 
 class TransactionRepository:
-    def __init__(self, data_dir: str = "data"):
+
+    def __init__(self, data_dir: str | Path = "data") -> None:
         self.data_dir = Path(data_dir)
         self.data_dir.mkdir(parents=True, exist_ok=True)
         self.file_path = self.data_dir / "transactions.jsonl"
 
     def add(self, transaction: Transaction) -> None:
 
-        def ordered_transactions():
+        def ordered_transactions() -> Iterator[Transaction]:
             inserted = False
 
             for existing in self.read_all():
@@ -29,6 +32,22 @@ class TransactionRepository:
                 yield transaction
 
         self.rewrite(ordered_transactions())
+
+    def add_many(self, transactions: list[Transaction]) -> None:
+        new_transactions = sorted(
+            transactions,
+            key=lambda transaction: transaction.date,
+            reverse=True
+        )
+
+        self.rewrite(
+            heapq.merge(
+                new_transactions,
+                self.read_all(),
+                key=lambda transaction: transaction.date,
+                reverse=True
+            )
+        )
 
     def read_all(self) -> Iterator[Transaction]:
         if not self.file_path.exists():

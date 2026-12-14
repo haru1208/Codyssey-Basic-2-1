@@ -24,8 +24,22 @@ from budget_app.budget_service import (
     calculate_budget_usage
 )
 
+from budget_app.csv_service import (
+    export_transactions,
+    import_transactions
+)
 
-def handle_add(repository, category_repository):
+from budget_app.models import Transaction
+from budget_app.repository import TransactionRepository
+from budget_app.category_repository import CategoryRepository
+from budget_app.budget_repository import BudgetRepository
+
+
+def handle_add(
+    repository: TransactionRepository,
+    category_repository: CategoryRepository
+) -> None:
+
     while True:
         try:
             date = input("날짜(YYYY-MM-DD): ")
@@ -97,7 +111,7 @@ def handle_add(repository, category_repository):
     print(f"거래 ID: {transaction.id}")
 
 
-def print_transaction(transaction):
+def print_transaction(transaction: Transaction) -> None:
     print("-" * 50)
     print(f"ID: {transaction.id}")
     print(f"날짜: {transaction.date}")
@@ -108,12 +122,20 @@ def print_transaction(transaction):
     print(f"태그: {', '.join(transaction.tags)}")
 
 
-def handle_list(repository, limit=10):
+def handle_list(
+    repository: TransactionRepository,
+    limit: int = 10
+) -> None:
+
     for transaction in list_transactions(repository, limit):
         print_transaction(transaction)
 
 
-def handle_delete(repository, transaction_id):
+def handle_delete(
+    repository: TransactionRepository,
+    transaction_id: str
+) -> None:
+
     transaction = find_transaction(repository, transaction_id)
 
     print_transaction(transaction)
@@ -127,7 +149,12 @@ def handle_delete(repository, transaction_id):
         print("삭제가 취소되었습니다.")
 
 
-def handle_update(repository, transaction_id, category_repository):
+def handle_update(
+    repository: TransactionRepository,
+    transaction_id: str,
+    category_repository: CategoryRepository
+) -> None:
+
     transaction = find_transaction(repository, transaction_id)
 
     print("변경하지 않을 항목은 Enter를 누르세요.")
@@ -223,9 +250,15 @@ def handle_update(repository, transaction_id, category_repository):
     print("거래 수정 완료")
 
 
-def handle_search(repository, from_date=None,
-                  to_date=None, category=None,
-                  transaction_type=None, q=None, tag=None):
+def handle_search(
+    repository: TransactionRepository,
+    from_date: str | None = None,
+    to_date: str | None = None,
+    category: str | None = None,
+    transaction_type: str | None = None,
+    q: str | None = None,
+    tag: str | None = None
+) -> None:
 
     count = 0
 
@@ -248,7 +281,12 @@ def handle_search(repository, from_date=None,
 
 
 # 월별 거래 요약
-def handle_summary(repository, month, budget_repository):
+def handle_summary(
+    repository: TransactionRepository,
+    month: str,
+    budget_repository: BudgetRepository
+) -> None:
+
     summary = monthly_summary(repository, month)
 
     budget = get_monthly_budget(budget_repository, month)
@@ -291,12 +329,19 @@ def handle_summary(repository, month, budget_repository):
         print("지출 내역이 없습니다.")
 
 
-def handle_category_add(category_repository, category):
+def handle_category_add(
+    category_repository: CategoryRepository,
+    category: str
+) -> None:
+
     added = add_category(category_repository, category)
     print(f"카테고리 '{added}' 추가 완료")
 
 
-def handle_category_list(category_repository):
+def handle_category_list(
+    category_repository: CategoryRepository
+) -> None:
+
     categories = list_categories(category_repository)
 
     print("\n[카테고리 목록]")
@@ -310,10 +355,11 @@ def handle_category_list(category_repository):
 
 
 def handle_category_remove(
-    category_repository,
-    transaction_repository,
-    category
-):
+    category_repository: CategoryRepository,
+    transaction_repository: TransactionRepository,
+    category: str
+) -> None:
+
     removed = remove_category(
         category_repository,
         transaction_repository,
@@ -324,14 +370,23 @@ def handle_category_remove(
 
 
 # 예산 등록
-def handle_budget_set(budget_repository, month, amount):
+def handle_budget_set(
+    budget_repository: BudgetRepository,
+    month: str,
+    amount: int
+) -> None:
+
     set_monthly_budget(budget_repository, month, amount)
 
     print(f"{month} 예산 {amount:,}원 설정 완료")
 
 
 # 예산 조회
-def handle_budget_show(budget_repository, month):
+def handle_budget_show(
+    budget_repository: BudgetRepository,
+    month: str
+) -> None:
+
     amount = get_monthly_budget(budget_repository, month)
 
     if amount is None:
@@ -339,3 +394,51 @@ def handle_budget_show(budget_repository, month):
         return
 
     print(f"{month} 예산: {amount:,}원")
+
+
+# CSV 내보내기
+def handle_export(
+    repository: TransactionRepository,
+    out_path: str,
+    month: str | None = None,
+    from_date: str | None = None,
+    to_date: str | None = None
+) -> None:
+
+    count = export_transactions(
+        repository,
+        out_path,
+        month=month,
+        from_date=from_date,
+        to_date=to_date
+    )
+
+    print(f"[완료] {out_path} ({count} records)")
+
+    if count == 0:
+        print("[안내] 조건에 맞는 거래가 없어 헤더만 저장했습니다.")
+
+
+# CSV 가져오기
+def handle_import(
+    repository: TransactionRepository,
+    category_repository: CategoryRepository,
+    from_path: str
+) -> None:
+
+    imported_count, skipped_count, errors = import_transactions(
+        repository,
+        category_repository,
+        from_path
+    )
+
+    print(
+        f"[완료] imported={imported_count}, "
+        f"skipped={skipped_count}"
+    )
+
+    if errors:
+        print("\n[건너뛴 행]")
+
+        for error in errors:
+            print(f"- {error}")

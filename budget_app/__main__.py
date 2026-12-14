@@ -17,11 +17,13 @@ from budget_app.cli import (
     handle_category_list,
     handle_category_remove,
     handle_budget_set,
-    handle_budget_show
+    handle_budget_show,
+    handle_export,
+    handle_import
 )
 
 
-def positive_int(value):
+def positive_int(value: str) -> int:
     try:
         number = int(value)
 
@@ -36,7 +38,7 @@ def positive_int(value):
         )
 
 
-def positive_amount(value):
+def positive_amount(value: str) -> int:
     try:
         number = int(value)
 
@@ -51,7 +53,7 @@ def positive_amount(value):
         )
 
 
-def main():
+def main() -> None:
     parser = argparse.ArgumentParser(
         prog="python -m budget_app",
         description="나만의 용돈 기입장",
@@ -113,6 +115,21 @@ def main():
 
     budget_show_parser = budget_subparsers.add_parser("show")
     budget_show_parser.add_argument("-month", required=True)
+
+    # CSV 내보내기 명령어
+    export_parser = subparsers.add_parser("export")
+    export_parser.add_argument("-out", required=True)
+    export_parser.add_argument("-month")
+    export_parser.add_argument("-from", dest="from_date")
+    export_parser.add_argument("-to", dest="to_date")
+
+    # CSV 가져오기 명령어
+    import_parser = subparsers.add_parser("import")
+    import_parser.add_argument(
+        "-from",
+        dest="from_path",
+        required=True
+    )
 
     args = parser.parse_args()
 
@@ -190,6 +207,22 @@ def main():
 
             else:
                 budget_parser.print_help()
+
+        elif args.command == "export":
+            handle_export(
+                repository,
+                args.out,
+                month=args.month,
+                from_date=args.from_date,
+                to_date=args.to_date
+            )
+
+        elif args.command == "import":
+            handle_import(
+                repository,
+                category_repository,
+                args.from_path
+            )
 
         else:
             parser.print_help()

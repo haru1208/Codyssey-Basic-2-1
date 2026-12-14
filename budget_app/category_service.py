@@ -1,8 +1,20 @@
-def list_categories(category_repository):
+
+from budget_app.category_repository import CategoryRepository
+from budget_app.repository import TransactionRepository
+
+
+def list_categories(
+    category_repository: CategoryRepository
+) -> list[str]:
+
     return category_repository.load()
 
 
-def add_category(category_repository, category):
+def add_category(
+    category_repository: CategoryRepository,
+    category: str
+) -> str:
+
     category = category.strip()
 
     if not category:
@@ -20,9 +32,11 @@ def add_category(category_repository, category):
     return category
 
 
-def remove_category(category_repository,
-                    transaction_repository,
-                    category):
+def remove_category(
+    category_repository: CategoryRepository,
+    transaction_repository: TransactionRepository,
+    category: str
+) -> str:
 
     categories = category_repository.load()
 

@@ -1,5 +1,33 @@
+{"id": "94356167-d0dd-416f-897e-bfdf9f61618b", "type": "income", "date": "2026-12-15", "amount": 25000, "category": "용돈", "memo": "추가용돈", "tags": ["추가수입"]}
+{"id": "b1a411c6-dbc4-472e-915a-9223343fa7ee", "type": "expense", "date": "2026-12-15", "amount": 18000, "category": "교육비", "memo": "학습자료", "tags": ["교육"]}
+{"id": "d4a26489-7fa0-4c09-97ad-297fc81cdceb", "type": "expense", "date": "2026-12-15", "amount": 12000, "category": "문화생활", "memo": "취미", "tags": ["문화"]}
+{"id": "a483f71b-caad-4b48-b3d1-2ac4f01ae3ce", "type": "expense", "date": "2026-12-14", "amount": 56000, "category": "쇼핑", "memo": "신발", "tags": ["쇼핑"]}
+{"id": "9c712da6-b60b-4e98-9006-8f56f1b2ea23", "type": "expense", "date": "2026-12-14", "amount": 13500, "category": "식비", "memo": "저녁", "tags": ["식사"]}
+{"id": "ae61e446-36ce-46af-9dd1-7f6168cce9d9", "type": "expense", "date": "2026-12-13", "amount": 5200, "category": "교통비", "memo": "택시", "tags": ["교통"]}
+{"id": "33fc4c65-519b-461a-b9ef-2d617832c2df", "type": "expense", "date": "2026-12-13", "amount": 22000, "category": "의료비", "memo": "병원", "tags": ["의료"]}
 {"id": "ccf8a346-6143-49d4-9abb-f3ca25df2b86", "type": "income", "date": "2026-12-13", "amount": 50000, "category": "용돈", "memo": "주간용돈", "tags": ["정기", "생활비"]}
-{"id": "932551ac-3d5c-4c62-b918-d41661038dd1", "type": "expense", "date": "2026-12-12", "amount": 3000, "category": "교통비", "memo": "카테고리테스트", "tags": ["테스트"]}
-{"id": "4891593c-d001-43ab-8bbe-6ed23cb86908", "type": "expense", "date": "2026-12-11", "amount": 1000, "category": "식비", "memo": "정렬테스트", "tags": ["테스트"]}
+{"id": "4f8080f9-68f2-42dc-b533-b5f4c59e8854", "type": "expense", "date": "2026-12-12", "amount": 18000, "category": "문화생활", "memo": "공연", "tags": ["문화"]}
+{"id": "82d31d4d-94ee-489c-81fa-fbfb6a35b2cc", "type": "expense", "date": "2026-12-12", "amount": 11000, "category": "식비", "memo": "점심", "tags": ["식사"]}
+{"id": "0ca89b8b-214e-4e78-9cf2-6cbe43395007", "type": "income", "date": "2026-12-11", "amount": 40000, "category": "용돈", "memo": "주간용돈", "tags": ["정기", "수입"]}
+{"id": "60eec4e4-40ac-436c-9101-6d3ee57ad0dc", "type": "expense", "date": "2026-12-11", "amount": 27000, "category": "쇼핑", "memo": "문구", "tags": ["쇼핑"]}
+{"id": "b16da44a-f4b6-4d2e-a146-88e14c9546c2", "type": "expense", "date": "2026-12-10", "amount": 38000, "category": "교육비", "memo": "온라인강의", "tags": ["교육"]}
+{"id": "a3de9eaf-219d-4c69-af2d-46f224c214da", "type": "expense", "date": "2026-12-10", "amount": 16000, "category": "식비", "memo": "외식", "tags": ["식사"]}
 {"id": "TX-000001", "type": "expense", "date": "2026-12-10", "amount": 25000, "category": "식비", "memo": "점심", "tags": ["외식", "점심"]}
+{"id": "b18c7dfb-45a8-4525-9db4-bf0d7771fe4c", "type": "expense", "date": "2026-12-09", "amount": 12000, "category": "의료비", "memo": "진료", "tags": ["의료"]}
+{"id": "a71544da-2205-4da4-9a8c-63fc4720b679", "type": "expense", "date": "2026-12-09", "amount": 3200, "category": "교통비", "memo": "버스", "tags": ["교통"]}
+{"id": "13843c55-5ccd-420a-86cd-79b576c3c8ef", "type": "expense", "date": "2026-12-08", "amount": 22000, "category": "문화생활", "memo": "전시", "tags": ["문화"]}
+{"id": "d5f903c5-1ffc-445b-ab98-9706c8303e70", "type": "expense", "date": "2026-12-08", "amount": 9500, "category": "식비", "memo": "카페", "tags": ["식사"]}
 {"id": "e6c544f3-7b55-4f9b-b4b7-84e2dc77f0d7", "type": "income", "date": "2026-12-08", "amount": 70000, "category": "용돈", "memo": "용돈", "tags": []}
+{"id": "3640b997-99d6-4f13-9cb3-3e845f2020a9", "type": "expense", "date": "2026-12-07", "amount": 48000, "category": "쇼핑", "memo": "의류", "tags": ["쇼핑"]}
+{"id": "7c78bcaf-d046-48c0-84fb-9b130ad8a444", "type": "income", "date": "2026-12-07", "amount": 20000, "category": "용돈", "memo": "용돈", "tags": ["추가수입"]}
+{"id": "2e08e6cb-adcc-4295-96df-73bd86b0ad6e", "type": "expense", "date": "2026-12-06", "amount": 14500, "category": "식비", "memo": "저녁식사", "tags": ["식사"]}
+{"id": "e20dfe2f-901a-4c62-9856-bb5242791fe2", "type": "expense", "date": "2026-12-06", "amount": 4500, "category": "교통비", "memo": "지하철", "tags": ["교통"]}
+{"id": "a57e109b-389e-4dc2-991a-2a85cf78b835", "type": "expense", "date": "2026-12-05", "amount": 18000, "category": "의료비", "memo": "약국", "tags": ["의료"]}
+{"id": "32cd2df5-f448-45af-8995-c63b285361e7", "type": "expense", "date": "2026-12-05", "amount": 25000, "category": "교육비", "memo": "도서", "tags": ["교육"]}
+{"id": "25cba87b-3fdc-49f4-a973-9dd3b589cf81", "type": "expense", "date": "2026-12-04", "amount": 12000, "category": "식비", "memo": "점심", "tags": ["식사"]}
+{"id": "beeb983a-c76b-4ce1-bb5f-89f3332bbeda", "type": "income", "date": "2026-12-04", "amount": 30000, "category": "용돈", "memo": "추가용돈", "tags": ["추가수입"]}
+{"id": "60088c93-7767-433d-94ba-f407e6fdfb75", "type": "expense", "date": "2026-12-03", "amount": 32000, "category": "쇼핑", "memo": "생활용품", "tags": ["쇼핑"]}
+{"id": "83113265-ed44-487e-8db8-cc1ce8f810b2", "type": "expense", "date": "2026-12-03", "amount": 15000, "category": "문화생활", "memo": "영화", "tags": ["문화"]}
+{"id": "ae0178ad-936c-44ab-bbfd-1a202541a2c3", "type": "expense", "date": "2026-12-02", "amount": 8500, "category": "식비", "memo": "아침식사", "tags": ["식사"]}
+{"id": "f787fedc-e841-4e01-ad3d-12c0e04d20af", "type": "expense", "date": "2026-12-02", "amount": 3000, "category": "교통비", "memo": "버스", "tags": ["교통"]}
+{"id": "55e8250c-9afb-4722-ab49-a7889756affe", "type": "income", "date": "2026-12-01", "amount": 50000, "category": "용돈", "memo": "주간용돈", "tags": ["정기", "수입"]}

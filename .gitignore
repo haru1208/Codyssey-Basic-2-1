@@ -221,3 +221,15 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Local backup files
+transactions_before_*.jsonl
+
+# Temporary files
+*.tmp
+
+# Temporary test CSV files
+test_*.csv
+
+# Local practice script
+/practice.py

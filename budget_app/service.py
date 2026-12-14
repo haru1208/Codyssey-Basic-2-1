@@ -1,8 +1,20 @@
+
 import heapq
 from datetime import datetime
 from uuid import uuid4
+from collections.abc import Iterator
+from typing import TypedDict
 
 from budget_app.models import Transaction
+from budget_app.repository import TransactionRepository
+
+
+class MonthlySummary(TypedDict):
+    month: str
+    income: int
+    expense: int
+    balance: int
+    top_expenses: list[tuple[str, int]]
 
 
 def validate_date(date: str) -> None:
@@ -37,8 +49,15 @@ def validate_type(transaction_type: str) -> None:
         raise ValueError("거래 유형은 income 또는 expense여야 합니다.")
 
 
-def add_transaction(repository, date, transaction_type,
-                    category, amount, memo="", tags=None):
+def add_transaction(
+    repository: TransactionRepository,
+    date: str,
+    transaction_type: str,
+    category: str,
+    amount: int,
+    memo: str = "",
+    tags: list[str] | None = None
+) -> Transaction:
 
     validate_date(date)
     validate_type(transaction_type)
@@ -59,7 +78,11 @@ def add_transaction(repository, date, transaction_type,
     return transaction
 
 
-def list_transactions(repository, limit=10):
+def list_transactions(
+    repository: TransactionRepository,
+    limit: int = 10
+) -> Iterator[Transaction]:
+
     validate_amount(limit)
 
     records = heapq.nlargest(
@@ -72,7 +95,11 @@ def list_transactions(repository, limit=10):
         yield transaction
 
 
-def find_transaction(repository, transaction_id):
+def find_transaction(
+    repository: TransactionRepository,
+    transaction_id: str
+) -> Transaction:
+
     for transaction in repository.read_all():
         if transaction.id == transaction_id:
             return transaction
@@ -80,9 +107,16 @@ def find_transaction(repository, transaction_id):
     raise ValueError("해당 ID의 거래가 존재하지 않습니다.")
 
 
-def update_transaction(repository, transaction_id, date,
-                       transaction_type, category, amount,
-                       memo="", tags=None):
+def update_transaction(
+    repository: TransactionRepository,
+    transaction_id: str,
+    date: str,
+    transaction_type: str,
+    category: str,
+    amount: int,
+    memo: str = "",
+    tags: list[str] | None = None
+) -> Transaction:
 
     find_transaction(repository, transaction_id)
 
@@ -100,7 +134,7 @@ def update_transaction(repository, transaction_id, date,
         tags=tags if tags is not None else []
     )
 
-    def modified_transactions():
+    def modified_transactions() -> Iterator[Transaction]:
         inserted = False
 
         for transaction in repository.read_all():
@@ -121,10 +155,14 @@ def update_transaction(repository, transaction_id, date,
     return updated
 
 
-def delete_transaction(repository, transaction_id):
+def delete_transaction(
+    repository: TransactionRepository,
+    transaction_id: str
+) -> Transaction:
+
     deleted = find_transaction(repository, transaction_id)
 
-    def remaining_transactions():
+    def remaining_transactions() -> Iterator[Transaction]:
         for transaction in repository.read_all():
             if transaction.id != transaction_id:
                 yield transaction
@@ -134,9 +172,15 @@ def delete_transaction(repository, transaction_id):
     return deleted
 
 
-def search_transactions(repository, from_date=None,
-                        to_date=None, category=None,
-                        transaction_type=None, q=None, tag=None):
+def search_transactions(
+    repository: TransactionRepository,
+    from_date: str | None = None,
+    to_date: str | None = None,
+    category: str | None = None,
+    transaction_type: str | None = None,
+    q: str | None = None,
+    tag: str | None = None
+) -> Iterator[Transaction]:
 
     if from_date is not None:
         validate_date(from_date)
@@ -173,13 +217,17 @@ def search_transactions(repository, from_date=None,
         yield transaction
 
 
-def monthly_summary(repository, month, top_n=3):
+def monthly_summary(
+    repository: TransactionRepository,
+    month: str,
+    top_n: int = 3
+) -> MonthlySummary:
 
     validate_month(month)
 
     income = 0
     expense = 0
-    category_expenses = {}
+    category_expenses: dict[str, int] = {}
 
     for transaction in repository.read_all():
 
