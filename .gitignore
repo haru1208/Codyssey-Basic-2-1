@@ -233,3 +233,5 @@ test_*.csv
 
 # Local practice script
 /practice.py
+# Local backup archives
+/backups/

@@ -5,13 +5,13 @@ import sys
 from budget_app.repository import TransactionRepository
 from budget_app.category_repository import CategoryRepository
 from budget_app.budget_repository import BudgetRepository
+from budget_app.backup_service import create_backup
+from budget_app.recurring_repository import RecurringRepository
 
 from budget_app.cli import (
     handle_add,
-    handle_list,
     handle_delete,
     handle_update,
-    handle_search,
     handle_summary,
     handle_category_add,
     handle_category_list,
@@ -22,16 +22,24 @@ from budget_app.cli import (
     handle_import
 )
 
+from budget_app.recurring_cli import (
+    handle_recurring_add,
+    handle_recurring_list,
+    handle_recurring_generate
+)
+
+from budget_app.table_cli import (
+    handle_table_list,
+    handle_table_search
+)
+
 
 def positive_int(value: str) -> int:
     try:
         number = int(value)
-
         if number <= 0:
             raise ValueError
-
         return number
-
     except ValueError:
         raise argparse.ArgumentTypeError(
             "조회 개수는 1 이상의 정수로 입력하세요."
@@ -41,12 +49,9 @@ def positive_int(value: str) -> int:
 def positive_amount(value: str) -> int:
     try:
         number = int(value)
-
         if number <= 0:
             raise ValueError
-
         return number
-
     except ValueError:
         raise argparse.ArgumentTypeError(
             "예산은 1 이상의 정수로 입력하세요."
@@ -61,7 +66,6 @@ def main() -> None:
     )
 
     parser.add_argument("-help", action="help")
-
     subparsers = parser.add_subparsers(dest="command")
 
     subparsers.add_parser("add")
@@ -99,7 +103,6 @@ def main() -> None:
     category_remove_parser = category_subparsers.add_parser("remove")
     category_remove_parser.add_argument("-name", required=True)
 
-    # 예산 명령어
     budget_parser = subparsers.add_parser("budget")
     budget_subparsers = budget_parser.add_subparsers(
         dest="budget_command"
@@ -116,14 +119,12 @@ def main() -> None:
     budget_show_parser = budget_subparsers.add_parser("show")
     budget_show_parser.add_argument("-month", required=True)
 
-    # CSV 내보내기 명령어
     export_parser = subparsers.add_parser("export")
     export_parser.add_argument("-out", required=True)
     export_parser.add_argument("-month")
     export_parser.add_argument("-from", dest="from_date")
     export_parser.add_argument("-to", dest="to_date")
 
-    # CSV 가져오기 명령어
     import_parser = subparsers.add_parser("import")
     import_parser.add_argument(
         "-from",
@@ -131,31 +132,43 @@ def main() -> None:
         required=True
     )
 
+    subparsers.add_parser("backup")
+
+    recurring_parser = subparsers.add_parser("recurring")
+    recurring_subparsers = recurring_parser.add_subparsers(
+        dest="recurring_command"
+    )
+
+    recurring_subparsers.add_parser("add")
+    recurring_subparsers.add_parser("list")
+
+    recurring_generate_parser = recurring_subparsers.add_parser(
+        "generate"
+    )
+    recurring_generate_parser.add_argument("-month", required=True)
+
     args = parser.parse_args()
 
     repository = TransactionRepository()
     category_repository = CategoryRepository()
     budget_repository = BudgetRepository()
+    recurring_repository = RecurringRepository()
 
     try:
         if args.command == "add":
             handle_add(repository, category_repository)
 
         elif args.command == "list":
-            handle_list(repository, args.limit)
+            handle_table_list(repository, args.limit)
 
         elif args.command == "delete":
             handle_delete(repository, args.id)
 
         elif args.command == "update":
-            handle_update(
-                repository,
-                args.id,
-                category_repository
-            )
+            handle_update(repository, args.id, category_repository)
 
         elif args.command == "search":
-            handle_search(
+            handle_table_search(
                 repository,
                 from_date=args.from_date,
                 to_date=args.to_date,
@@ -166,45 +179,29 @@ def main() -> None:
             )
 
         elif args.command == "summary":
-            handle_summary(
-                repository,
-                args.month,
-                budget_repository
-            )
+            handle_summary(repository, args.month, budget_repository)
 
         elif args.command == "category":
-
             if args.category_command == "add":
                 handle_category_add(category_repository, args.name)
-
             elif args.category_command == "list":
                 handle_category_list(category_repository)
-
             elif args.category_command == "remove":
                 handle_category_remove(
                     category_repository,
                     repository,
                     args.name
                 )
-
             else:
                 category_parser.print_help()
 
         elif args.command == "budget":
-
             if args.budget_command == "set":
                 handle_budget_set(
-                    budget_repository,
-                    args.month,
-                    args.amount
+                    budget_repository, args.month, args.amount
                 )
-
             elif args.budget_command == "show":
-                handle_budget_show(
-                    budget_repository,
-                    args.month
-                )
-
+                handle_budget_show(budget_repository, args.month)
             else:
                 budget_parser.print_help()
 
@@ -224,12 +221,32 @@ def main() -> None:
                 args.from_path
             )
 
+        elif args.command == "backup":
+            print(f"[백업 완료] {create_backup()}")
+
+        elif args.command == "recurring":
+            if args.recurring_command == "add":
+                handle_recurring_add(
+                    recurring_repository, category_repository
+                )
+            elif args.recurring_command == "list":
+                handle_recurring_list(recurring_repository)
+            elif args.recurring_command == "generate":
+                handle_recurring_generate(
+                    recurring_repository,
+                    repository,
+                    category_repository,
+                    args.month
+                )
+            else:
+                recurring_parser.print_help()
+
         else:
             parser.print_help()
 
-    except ValueError as e:
+    except (ValueError, OSError) as e:
         print(f"[오류] {e}")
-        print("[안내] 입력값 또는 거래 ID를 확인하세요.")
+        print("[안내] 입력값, 거래 ID 또는 데이터 파일을 확인하세요.")
         sys.exit(1)
 
 

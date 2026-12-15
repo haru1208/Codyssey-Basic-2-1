@@ -1,3 +1,4 @@
+
 from dataclasses import dataclass, field
 
 
@@ -10,3 +11,15 @@ class Transaction:
     category: str
     memo: str = ""
     tags: list[str] = field(default_factory=list)
+
+
+@dataclass
+class RecurringRule:
+    id: str
+    type: str
+    day: int
+    amount: int
+    category: str
+    memo: str = ""
+    tags: list[str] = field(default_factory=list)
+    generated_months: list[str] = field(default_factory=list)
