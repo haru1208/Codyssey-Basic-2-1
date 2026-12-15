@@ -1,4 +1,3 @@
-
 import zipfile
 from datetime import datetime
 from pathlib import Path
@@ -13,8 +12,8 @@ def create_backup(
 
     required_files = [
         "transactions.jsonl",
-        "categories.json",
-        "budgets.json"
+        "categories.jsonl",
+        "budgets.jsonl"
     ]
 
     for name in required_files:
@@ -41,15 +40,15 @@ def create_backup(
                     arcname=f"data/{name}"
                 )
 
-            recurring_file = data_path / "recurring.json"
+            recurring_file = data_path / "recurring.jsonl"
 
             if recurring_file.is_file():
                 archive.write(
                     recurring_file,
-                    arcname="data/recurring.json"
+                    arcname="data/recurring.jsonl"
                 )
             else:
-                archive.writestr("data/recurring.json", "[]")
+                archive.writestr("data/recurring.jsonl", b"")
 
         with zipfile.ZipFile(temp, "r") as archive:
             if archive.testzip() is not None:

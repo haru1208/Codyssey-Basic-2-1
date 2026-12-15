@@ -1,4 +1,3 @@
-
 import tempfile
 import unittest
 import zipfile
@@ -18,9 +17,9 @@ class BackupTest(unittest.TestCase):
 
         self.files = {
             "transactions.jsonl": b'{"id":"TX-001"}\n',
-            "categories.json": b'["food"]',
-            "budgets.json": b'{"2027-01":200000}',
-            "recurring.json": b'[]'
+            "categories.jsonl": b'{"name":"food"}\n',
+            "budgets.jsonl": b'{"month":"2027-01","amount":200000}\n',
+            "recurring.jsonl": b'{"id":"RR-001"}\n'
         }
 
         for name, content in self.files.items():
@@ -42,18 +41,18 @@ class BackupTest(unittest.TestCase):
                 )
 
     def test_missing_recurring_file(self):
-        (self.data_dir / "recurring.json").unlink()
+        (self.data_dir / "recurring.jsonl").unlink()
 
         backup = create_backup(self.data_dir, self.backup_dir)
 
         with zipfile.ZipFile(backup) as archive:
             self.assertEqual(
-                archive.read("data/recurring.json"),
-                b"[]"
+                archive.read("data/recurring.jsonl"),
+                b""
             )
 
     def test_missing_required_file(self):
-        (self.data_dir / "budgets.json").unlink()
+        (self.data_dir / "budgets.jsonl").unlink()
 
         with self.assertRaises(FileNotFoundError):
             create_backup(self.data_dir, self.backup_dir)

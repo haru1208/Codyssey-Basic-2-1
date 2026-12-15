@@ -39,6 +39,14 @@ def handle_add(
     category_repository: CategoryRepository
 ) -> None:
 
+    categories = list_categories(category_repository)
+
+    if not categories:
+        raise ValueError(
+            "등록된 카테고리가 없습니다. "
+            "먼저 'python -m budget_app category add -name 카테고리명'으로 등록하세요."
+        )
+
     while True:
         try:
             date = input("날짜(YYYY-MM-DD): ")
@@ -98,6 +106,7 @@ def handle_add(
 
     transaction = add_transaction(
         repository=repository,
+        category_repository=category_repository,
         date=date,
         transaction_type=transaction_type,
         category=category,
@@ -237,6 +246,7 @@ def handle_update(
 
     update_transaction(
         repository=repository,
+        category_repository=category_repository,
         transaction_id=transaction_id,
         date=date,
         transaction_type=transaction_type,
@@ -284,14 +294,18 @@ def handle_search(
 def handle_summary(
     repository: TransactionRepository,
     month: str,
-    budget_repository: BudgetRepository
+    budget_repository: BudgetRepository,
+    top_n: int = 3
 ) -> None:
 
-    summary = monthly_summary(repository, month)
-
+    summary = monthly_summary(repository, month, top_n=top_n)
     budget = get_monthly_budget(budget_repository, month)
 
     print(f"\n===== {summary['month']} 거래 요약 =====")
+
+    if summary["transaction_count"] == 0:
+        print("[데이터 없음] 해당 월에 거래 내역이 없습니다.")
+
     print(f"총수입: {summary['income']:,}원")
     print(f"총지출: {summary['expense']:,}원")
     print(f"잔액: {summary['balance']:,}원")
@@ -318,15 +332,17 @@ def handle_summary(
         else:
             print(f"남은 예산: {remaining_budget:,}원")
 
-    print("\n[지출 카테고리 TOP 3]")
+    print(f"\n[지출 카테고리 TOP {top_n}]")
 
     if summary["top_expenses"]:
         for rank, (category, amount) in enumerate(
             summary["top_expenses"], start=1
         ):
             print(f"{rank}위. {category}: {amount:,}원")
-    else:
+    elif summary["transaction_count"] > 0:
         print("지출 내역이 없습니다.")
+    else:
+        print("표시할 지출 카테고리가 없습니다.")
 
 
 def handle_category_add(

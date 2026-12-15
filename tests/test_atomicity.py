@@ -6,6 +6,7 @@ from unittest.mock import patch
 
 from budget_app.models import Transaction
 from budget_app.repository import TransactionRepository
+from budget_app.category_repository import CategoryRepository
 from budget_app.service import update_transaction, delete_transaction
 
 
@@ -16,6 +17,10 @@ class AtomicityTest(unittest.TestCase):
         self.repository = TransactionRepository(
             Path(self.temp_dir.name)
         )
+        self.category_repository = CategoryRepository(
+            Path(self.temp_dir.name)
+        )
+        self.category_repository.save(["식비"])
 
         self.original = Transaction(
             id="TX-001",
@@ -41,6 +46,7 @@ class AtomicityTest(unittest.TestCase):
             with self.assertRaises(OSError):
                 update_transaction(
                     self.repository,
+                    self.category_repository,
                     "TX-001",
                     "2027-01-02",
                     "expense",
@@ -77,6 +83,7 @@ class AtomicityTest(unittest.TestCase):
     def test_successful_update(self):
         update_transaction(
             self.repository,
+            self.category_repository,
             "TX-001",
             "2027-01-02",
             "expense",

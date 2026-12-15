@@ -15,6 +15,7 @@ class TransactionRepository:
         self.data_dir = Path(data_dir)
         self.data_dir.mkdir(parents=True, exist_ok=True)
         self.file_path = self.data_dir / "transactions.jsonl"
+        self.file_path.touch(exist_ok=True)
 
     def add(self, transaction: Transaction) -> None:
 

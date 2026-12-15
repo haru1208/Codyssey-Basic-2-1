@@ -10,6 +10,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from budget_app.models import Transaction
 from budget_app.repository import TransactionRepository
+from budget_app.category_repository import CategoryRepository
 from budget_app.service import (
     list_transactions,
     search_transactions,
@@ -27,7 +28,7 @@ def measure(label, operation):
     start = time.perf_counter()
     result = operation()
     elapsed = time.perf_counter() - start
-    print(f"{label}: {elapsed:.3f}초")
+    print(f"{label}: {elapsed:.4f}초")
     return result
 
 
@@ -42,6 +43,8 @@ def transaction_exists(repository, transaction_id):
 def main():
     with tempfile.TemporaryDirectory() as temp_dir:
         repository = TransactionRepository(temp_dir)
+        category_repository = CategoryRepository(temp_dir)
+        category_repository.save(["테스트"])
 
         print(f"서비스 성능 테스트: {COUNT:,}건")
 
@@ -91,6 +94,7 @@ def main():
             "거래 수정",
             lambda: update_transaction(
                 repository,
+                category_repository,
                 target.id,
                 target.date,
                 "expense",

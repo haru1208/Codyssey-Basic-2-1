@@ -40,7 +40,7 @@ Python을 활용하여 개발한 파일 기반 콘솔 가계부 프로그램입�
 |---|---|
 | Programming Language | Python 3.13 |
 | Interface | CLI (Command Line Interface) |
-| Data Storage | JSONL, JSON |
+| Data Storage | JSONL |
 | Data Exchange | CSV |
 | Development Tool | Visual Studio Code |
 | Version Control | Git, GitHub |
@@ -82,7 +82,7 @@ Python 표준 라이브러리를 활용하여 별도의 외부 패키지 설치 
 
 - 월별 총수입 및 총지출 계산
 - 월별 잔액 확인
-- 지출 카테고리 TOP 3 제공
+- 지출 카테고리 TOP N 제공 (`-top`, 기본값 3)
 
 **③ 카테고리 관리**
 
@@ -154,14 +154,15 @@ Codyssey-Basic-2-1/
 │   ├── test_decorators.py
 │   ├── test_recurring.py
 │   ├── test_table.py
+│   ├── test_requirements.py
 │   ├── benchmark_100k.py
 │   └── benchmark_service_100k.py
 │
 ├── data/
 │   ├── transactions.jsonl
-│   ├── categories.json
-│   ├── budgets.json
-│   └── recurring.json   # 반복 규칙 최초 등록 시 자동 생성
+│   ├── categories.jsonl
+│   ├── budgets.jsonl
+│   └── recurring.jsonl   # 반복 규칙 최초 등록 시 자동 생성
 │
 ├── backups/
 ├── images/
@@ -195,6 +196,8 @@ Codyssey-Basic-2-1/
 | `table_formatter.py` | 한글 폭을 고려한 표 정렬 |
 | `tests/` | 자동 테스트 및 성능 측정 |
 
+현재 `data/transactions.jsonl`에는 기능 검증에 사용한 예시 거래 33건이 포함되어 있습니다. 실제 개인 금융 기록이 아닌 프로젝트 테스트용 데이터입니다.
+
 ## 6. 프로그램 데이터 처리 흐름
 
 사용자가 입력한 거래 데이터가 어떤 과정을 거쳐 저장되는지 나타낸 구조입니다.
@@ -209,17 +212,17 @@ flowchart TD
     F --> G[(transactions.jsonl)]
 
     C --> H[budget_service.py]
-    H --> I[(budgets.json)]
+    H --> I[(budgets.jsonl)]
 
     C --> J[category_service.py]
-    J --> K[(categories.json)]
+    J --> K[(categories.jsonl)]
 
     C --> L[csv_service.py]
     L --> M[csv_repository.py]
     M --> N[CSV 파일]
 
     C --> O[recurring_service.py]
-    O --> P[(recurring.json)]
+    O --> P[(recurring.jsonl)]
 
     C --> Q[backup_service.py]
     Q --> R[ZIP 백업]
@@ -248,7 +251,7 @@ flowchart TD
 | Decorator | 데코레이터 | 실행 시간 및 로그 처리 |
 | Exception Handling | 익셉션 핸들링 | 입력값 및 파일 오류 처리 |
 | UUID | 유유아이디 | 거래별 고유 ID 자동 생성 |
-| Heapq | 힙큐 | 최신 거래 및 지출 TOP 3 조회 |
+| Heapq | 힙큐 | 지출 카테고리별 TOP N 조회 |
 | JSONL | 제이슨 엘 | 거래 데이터 저장 |
 | CSV | 씨에스브이 | 외부 데이터 가져오기 및 내보내기 |
 
@@ -291,18 +294,21 @@ class Transaction:
 
 ## 8. 데이터 저장 방식 및 JSONL과 CSV 비교
 
-프로그램 내부 데이터는 JSONL과 JSON 파일로 관리하고, 외부 데이터 교환에는 CSV를 사용합니다.
+프로그램 내부의 거래·카테고리·예산·반복 규칙은 JSONL 형식으로 통일하고, 외부 데이터 교환에는 CSV를 사용합니다.
 
 ### 저장 파일 구성
 
 | 파일 | 저장 내용 | 용도 |
 |---|---|---|
 | `transactions.jsonl` | 거래 내역 | 수입 및 지출 기록 |
-| `categories.json` | 카테고리 목록 | 거래 카테고리 관리 |
-| `budgets.json` | 월별 예산 | 예산 설정 및 조회 |
-| `recurring.json` | 반복 규칙 | 반복 거래 관리 |
+| `categories.jsonl` | 카테고리 목록 | 거래 카테고리 관리 |
+| `budgets.jsonl` | 월별 예산 JSON 객체 | 예산 설정 및 조회 |
+| `recurring.jsonl` | 반복 규칙별 JSON 객체 | 반복 거래 관리 |
 
-`recurring.json`은 반복 거래 규칙을 최초 등록할 때 자동 생성되며, 파일이 없는 경우 빈 목록으로 처리합니다.
+`transactions.jsonl`, `categories.jsonl`, `budgets.jsonl`은 프로그램을 처음 실행할 때 데이터 폴더와 함께 자동 생성됩니다. `recurring.jsonl`은 반복 규칙을 최초 등록할 때 자동 생성되며, 파일이 없으면 빈 목록으로 처리합니다.
+
+모든 내부 저장 파일은 JSONL로 통일했습니다. 카테고리 파일은 한 줄에 `{"name": "식비"}`, 예산 파일은 한 줄에 `{"month": "2026-12", "amount": 200000}` 형태로 저장합니다. 기존 버전의 `categories.json`, `budgets.json`, `recurring.json`이 남아 있는 경우 새 JSONL 파일을 먼저 생성한 뒤 기존 JSON 파일을 정리하는 마이그레이션을 수행합니다. 마이그레이션 중 새 파일 저장에 실패하면 기존 파일은 유지됩니다. 새 JSONL 파일이 정상적으로 생성된 뒤에만 이전 JSON 파일을 정리합니다.
+
 
 ### JSONL과 CSV의 차이
 
@@ -316,7 +322,7 @@ class Transaction:
 
 ### JSONL을 내부 저장 형식으로 선택한 이유
 
-이 프로젝트에서는 거래 데이터를 JSONL 형식으로 저장하기로 결정했습니다.
+이 프로젝트에서는 거래뿐 아니라 카테고리, 예산, 반복 규칙까지 JSONL 형식으로 저장합니다.
 
 1. 거래 한 건을 하나의 JSON 객체로 표현할 수 있습니다.
 2. 태그와 같은 배열 형태의 데이터를 그대로 저장할 수 있습니다.
@@ -456,6 +462,16 @@ python -m budget_app import -from sample_transactions.csv -strict
 python -m budget_app -help
 ```
 
+기본 데이터 저장 폴더는 `./data`입니다. `-data-dir` 옵션을 명령어 앞에 지정하면 모든 내부 저장소가 해당 폴더를 사용합니다.
+
+```bash
+# 기본 저장 폴더 사용
+python -m budget_app list
+
+# 별도 폴더에 저장된 데이터 조회
+python -m budget_app -data-dir ./my_data list
+```
+
 ## 12. 주요 명령어 및 사용 예시
 
 ### 거래 관리
@@ -489,7 +505,11 @@ python -m budget_app delete -id 거래ID
 ### 월별 거래 요약
 
 ```bash
+# 기본 지출 TOP 3
 python -m budget_app summary -month 2026-12
+
+# 지출 TOP 2
+python -m budget_app summary -month 2026-12 -top 2
 ```
 
 ### 카테고리 관리
@@ -550,9 +570,21 @@ python -m budget_app recurring generate -month 2027-01
 python -m budget_app backup
 ```
 
+### 초기 실행 및 카테고리 정책
+
+초기 카테고리 정책은 **안 B(사용자 직접 등록)**로 고정했습니다. 기본 카테고리를 자동 생성하지 않으며, 카테고리가 비어 있으면 거래 추가를 진행하지 않고 먼저 `category add`로 카테고리를 등록하도록 안내합니다.
+
+```bash
+python -m budget_app category add -name 식비
+```
+
+### 거래 수정 방식
+
+거래 수정은 **대화형 방식(안 B)**으로 고정했습니다. `update -id 거래ID`를 실행한 뒤 각 필드의 현재 값을 확인하고, 변경할 항목만 입력합니다. 변경하지 않을 항목은 Enter를 누르면 기존 값이 유지됩니다.
+
 ## 13. CSV 파일 형식
 
-CSV 파일은 다음과 같은 구조를 사용합니다.
+CSV 파일은 UTF-8 인코딩과 헤더를 포함하며, 다음과 같은 구조를 사용합니다.
 
 ```csv
 date,type,category,amount,memo,tags
@@ -565,11 +597,11 @@ date,type,category,amount,memo,tags
 | date | 거래 날짜 (YYYY-MM-DD) |
 | type | 거래 유형 (income / expense) |
 | category | 거래 카테고리 |
-| amount | 거래 금액 |
+| amount | 1 이상의 양수 정수 금액 |
 | memo | 거래 메모 |
-| tags | 쉼표로 구분한 태그 |
+| tags | 쉼표(,)로 구분한 태그 문자열 |
 
-`date`, `type`, `category`, `amount`는 필수 항목이며 `memo`, `tags`는 생략할 수 있습니다.
+`date`, `type`, `category`, `amount`는 필수 항목입니다. `amount`는 1 이상의 정수여야 하며, `memo`, `tags`는 생략할 수 있습니다. `tags`는 여러 태그를 쉼표(,)로 연결한 문자열로 저장합니다.
 
 CSV 가져오기 시 등록되지 않은 카테고리나 잘못된 거래 데이터가 포함된 행은 기본 모드에서는 건너뛰고 오류 내용을 안내합니다.
 
@@ -581,7 +613,7 @@ CSV 가져오기 시 등록되지 않은 카테고리나 잘못된 거래 데이
 
 ### 자동 테스트 결과
 
-최종 보완 후 총 **27개의 자동 테스트를 실행했으며 모두 통과했습니다.**
+최종 보완 후 총 **33개의 자동 테스트를 실행했으며 모두 통과했습니다.**
 
 | 테스트 파일 | 검증 내용 | 통과 |
 |---|---|---:|
@@ -591,7 +623,8 @@ CSV 가져오기 시 등록되지 않은 카테고리나 잘못된 거래 데이
 | `test_decorators.py` | 실행 시간, 로그, 예외 전달 및 함수 정보 | 4/4 |
 | `test_recurring.py` | 반복 거래 및 중복 방지 | 6/6 |
 | `test_table.py` | 한글 폭, 정렬 및 텍스트 처리 | 3/3 |
-| **합계** | **전체 자동 테스트** | **27/27** |
+| `test_requirements.py` | JSONL 마이그레이션, `-data-dir`, `-top`, 빈 월, 카테고리 검증 및 정렬 | 6/6 |
+| **합계** | **전체 자동 테스트** | **33/33** |
 
 전체 테스트는 다음 명령어로 실행할 수 있습니다.
 
@@ -599,7 +632,7 @@ CSV 가져오기 시 등록되지 않은 카테고리나 잘못된 거래 데이
 python -m unittest discover -s tests -v
 ```
 
-**스크린샷 설명:** 기존 기본 기능 검증 단계에서 실행한 자동 테스트 16개가 모두 통과한 화면입니다. 이후 CSV 가져오기 테스트 7개와 데코레이터 테스트 4개를 추가하여 최종적으로 총 27개 테스트가 통과했습니다.
+**스크린샷 설명:** 기존 기본 기능 검증 단계에서 실행한 자동 테스트 16개가 모두 통과한 화면입니다. 이후 CSV 가져오기 테스트 7개와 데코레이터 테스트 4개를 추가해 27개가 통과했고, 최종 요구사항 테스트 6개를 더해 총 33개 테스트가 통과했습니다. 이 이미지는 최초 16개 테스트 실행 시점의 화면입니다.
 
 ![전체 자동 테스트 결과](images/FINAL_Automated_Tests.png)
 
@@ -613,15 +646,15 @@ python -m unittest discover -s tests -v
 |---|---:|
 | 저장 데이터 | 100,000건 |
 | 실제 조회 데이터 | 100,000건 |
-| 저장 시간 | 6.933초 |
-| 조회 시간 | 1.621초 |
+| 저장 시간 | 4.492초 |
+| 조회 시간 | 1.247초 |
 | 저장 중 추가 메모리 최고치 | 1.53 MB |
 | 조회 중 메모리 최고치 | 0.05 MB |
-| 파일 크기 | 16.40 MB |
+| 파일 크기 | 16.31 MB |
 | 날짜 정렬 | 정상 |
 | 데이터 건수 일치 | True |
 
-**스크린샷 설명:** 100,000건의 가상 거래 데이터를 대상으로 저장 및 전체 조회 시간, 추가 메모리 사용량, 파일 크기와 데이터 건수 일치 여부를 측정했습니다.
+**스크린샷 설명:** 100,000건의 가상 거래 데이터를 대상으로 저장 및 전체 조회 시간, 추가 메모리 사용량, 파일 크기와 데이터 건수 일치 여부를 측정한 이전 실행 화면입니다. 본문 표에는 이번 코드 보완 후 다시 측정한 결과를 기재했습니다.
 
 ![10만 건 저장 및 조회 성능 테스트](images/FINAL_Performance_100K.png)
 
@@ -631,15 +664,15 @@ python -m unittest discover -s tests -v
 
 | 기능 | 처리 시간 |
 |---|---:|
-| 테스트 데이터 저장 | 1.224초 |
-| 상위 10건 목록 조회 | 0.407초 |
-| 조건 검색 | 0.498초 |
-| 월별 요약 | 0.415초 |
-| 거래 수정 | 2.074초 |
-| 거래 삭제 | 1.864초 |
-| 최종 건수 확인 | 0.365초 |
+| 테스트 데이터 저장 | 0.7114초 |
+| 상위 10건 목록 조회 | 0.0002초 |
+| 조건 검색 | 0.3289초 |
+| 월별 요약 | 0.3307초 |
+| 거래 수정 | 1.3090초 |
+| 거래 삭제 | 1.2824초 |
+| 최종 건수 확인 | 0.4116초 |
 
-**스크린샷 설명:** 100,000건의 거래 데이터를 대상으로 목록 조회, 조건 검색, 월별 요약, 거래 수정 및 삭제 기능의 처리 시간을 측정했습니다.
+**스크린샷 설명:** 100,000건의 거래 데이터를 대상으로 목록 조회, 조건 검색, 월별 요약, 거래 수정 및 삭제 기능의 처리 시간을 측정한 이전 실행 화면입니다. 본문 표에는 이번 코드 보완 후 다시 측정한 결과를 기재했습니다.
 
 ![10만 건 서비스 기능별 성능 테스트](images/FINAL_Service_Performance_100K.png)
 

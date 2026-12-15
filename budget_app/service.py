@@ -1,12 +1,13 @@
-
 import heapq
-from datetime import datetime
-from uuid import uuid4
 from collections.abc import Iterator
+from datetime import datetime
+from itertools import islice
+from uuid import uuid4
 from typing import TypedDict
 
 from budget_app.models import Transaction
 from budget_app.repository import TransactionRepository
+from budget_app.category_repository import CategoryRepository
 
 
 class MonthlySummary(TypedDict):
@@ -14,6 +15,7 @@ class MonthlySummary(TypedDict):
     income: int
     expense: int
     balance: int
+    transaction_count: int
     top_expenses: list[tuple[str, int]]
 
 
@@ -25,7 +27,7 @@ def validate_date(date: str) -> None:
             raise ValueError
 
     except ValueError:
-        raise ValueError("날짜는 YYYY-MM-DD 형식으로 입력하세요.")
+        raise ValueError("날짜는 YYYY-MM-DD 형식으로 입력하세요.") from None
 
 
 def validate_month(month: str) -> None:
@@ -36,7 +38,7 @@ def validate_month(month: str) -> None:
             raise ValueError
 
     except ValueError:
-        raise ValueError("월은 YYYY-MM 형식으로 입력하세요.")
+        raise ValueError("월은 YYYY-MM 형식으로 입력하세요.") from None
 
 
 def validate_amount(amount: int) -> None:
@@ -45,12 +47,24 @@ def validate_amount(amount: int) -> None:
 
 
 def validate_type(transaction_type: str) -> None:
-    if transaction_type not in ["income", "expense"]:
+    if transaction_type not in ("income", "expense"):
         raise ValueError("거래 유형은 income 또는 expense여야 합니다.")
+
+
+def validate_category(
+    category_repository: CategoryRepository,
+    category: str
+) -> None:
+    if not category or category not in category_repository.load():
+        raise ValueError(
+            f"등록되지 않은 카테고리입니다: {category}. "
+            "먼저 category add 명령으로 카테고리를 등록하세요."
+        )
 
 
 def add_transaction(
     repository: TransactionRepository,
+    category_repository: CategoryRepository,
     date: str,
     transaction_type: str,
     category: str,
@@ -62,6 +76,7 @@ def add_transaction(
     validate_date(date)
     validate_type(transaction_type)
     validate_amount(amount)
+    validate_category(category_repository, category)
 
     transaction = Transaction(
         id=str(uuid4()),
@@ -74,7 +89,6 @@ def add_transaction(
     )
 
     repository.add(transaction)
-
     return transaction
 
 
@@ -85,14 +99,8 @@ def list_transactions(
 
     validate_amount(limit)
 
-    records = heapq.nlargest(
-        limit,
-        enumerate(repository.read_all()),
-        key=lambda item: (item[1].date, item[0])
-    )
-
-    for index, transaction in records:
-        yield transaction
+    # Repository는 거래를 최신순으로 저장하므로 필요한 건수만 순차 전달한다.
+    yield from islice(repository.read_all(), limit)
 
 
 def find_transaction(
@@ -109,6 +117,7 @@ def find_transaction(
 
 def update_transaction(
     repository: TransactionRepository,
+    category_repository: CategoryRepository,
     transaction_id: str,
     date: str,
     transaction_type: str,
@@ -123,6 +132,7 @@ def update_transaction(
     validate_date(date)
     validate_type(transaction_type)
     validate_amount(amount)
+    validate_category(category_repository, category)
 
     updated = Transaction(
         id=transaction_id,
@@ -151,7 +161,6 @@ def update_transaction(
             yield updated
 
     repository.rewrite(modified_transactions())
-
     return updated
 
 
@@ -168,7 +177,6 @@ def delete_transaction(
                 yield transaction
 
     repository.rewrite(remaining_transactions())
-
     return deleted
 
 
@@ -194,6 +202,7 @@ def search_transactions(
     if transaction_type is not None:
         validate_type(transaction_type)
 
+    # Repository의 저장 순서를 그대로 유지하므로 list와 동일한 최신순이다.
     for transaction in repository.read_all():
 
         if from_date and transaction.date < from_date:
@@ -224,9 +233,11 @@ def monthly_summary(
 ) -> MonthlySummary:
 
     validate_month(month)
+    validate_amount(top_n)
 
     income = 0
     expense = 0
+    transaction_count = 0
     category_expenses: dict[str, int] = {}
 
     for transaction in repository.read_all():
@@ -234,17 +245,16 @@ def monthly_summary(
         if not transaction.date.startswith(month):
             continue
 
+        transaction_count += 1
+
         if transaction.type == "income":
             income += transaction.amount
 
         elif transaction.type == "expense":
             expense += transaction.amount
-
             category = transaction.category
-
             category_expenses[category] = (
-                category_expenses.get(category, 0)
-                + transaction.amount
+                category_expenses.get(category, 0) + transaction.amount
             )
 
     top_expenses = heapq.nlargest(
@@ -258,5 +268,6 @@ def monthly_summary(
         "income": income,
         "expense": expense,
         "balance": income - expense,
+        "transaction_count": transaction_count,
         "top_expenses": top_expenses
     }
