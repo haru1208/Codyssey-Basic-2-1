@@ -61,22 +61,60 @@ def positive_amount(value: str) -> int:
         ) from None
 
 
+# (메시지에 포함된 키워드, 힌트) 목록입니다.
+# 위에서부터 차례로 검사하므로 구체적인 항목을 앞에 둡니다.
+ERROR_HINTS: list[tuple[tuple[str, ...], str]] = [
+    (
+        ("사용 중인 카테고리",),
+        "해당 카테고리를 쓰는 거래를 수정하거나 삭제한 뒤 다시 시도하세요."
+    ),
+    (
+        ("이미 등록된 카테고리",),
+        "category list로 현재 등록된 카테고리를 확인하세요."
+    ),
+    (
+        ("카테고리",),
+        "category list로 목록을 확인하고, 없으면 "
+        "category add -name 카테고리명으로 먼저 등록하세요."
+    ),
+    (
+        ("거래 유형",),
+        "거래 유형은 income(수입) 또는 expense(지출) 중 하나로 입력하세요."
+    ),
+    (
+        ("시작 날짜는 종료 날짜",),
+        "-from 날짜가 -to 날짜보다 늦지 않도록 다시 입력하세요."
+    ),
+    (
+        ("-month", "-from", "-to"),
+        "-month 하나만 쓰거나, -from과 -to를 함께 지정하세요."
+    ),
+    (
+        ("날짜",),
+        "날짜를 YYYY-MM-DD 형식으로 입력하세요. 예: 2026-12-15"
+    ),
+    (
+        ("월은", "월 형식"),
+        "월을 YYYY-MM 형식으로 입력하세요. 예: 2026-12"
+    ),
+    (
+        ("금액", "예산"),
+        "금액과 예산은 1 이상의 정수로 입력하세요."
+    ),
+    (
+        ("ID",),
+        "list 또는 search로 거래 ID를 확인한 뒤 다시 실행하세요."
+    ),
+]
+
+
 def error_hint(error: Exception) -> str:
     message = str(error)
 
-    if "카테고리" in message:
-        return (
-            "카테고리 목록을 확인하고, 없으면 "
-            "category add -name 카테고리명으로 먼저 등록하세요."
-        )
-    if "날짜" in message:
-        return "날짜를 YYYY-MM-DD 형식으로 입력하세요."
-    if "월은" in message or "월 형식" in message:
-        return "월을 YYYY-MM 형식으로 입력하세요."
-    if "금액" in message or "예산" in message:
-        return "금액과 예산은 1 이상의 정수로 입력하세요."
-    if "ID" in message or "거래" in message:
-        return "거래 목록에서 ID를 확인한 뒤 다시 실행하세요."
+    for keywords, hint in ERROR_HINTS:
+        if any(keyword in message for keyword in keywords):
+            return hint
+
     return "명령어의 옵션과 입력값을 확인한 뒤 다시 실행하세요."
 
 

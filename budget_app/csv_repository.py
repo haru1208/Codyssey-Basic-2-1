@@ -3,7 +3,6 @@ from pathlib import Path
 from typing import (
     Iterable,
     Iterator,
-    NotRequired,
     TypedDict,
     cast
 )
@@ -12,13 +11,19 @@ from budget_app.models import Transaction
 from budget_app.errors import CSVFormatError
 
 
-class CSVRow(TypedDict):
+class RequiredCSVRow(TypedDict):
     date: str | None
     type: str | None
     category: str | None
     amount: str | None
-    memo: NotRequired[str | None]
-    tags: NotRequired[str | None]
+
+
+# memo, tags는 CSV에서 생략할 수 있는 선택 열입니다.
+# NotRequired는 Python 3.11부터 제공되므로 3.10에서도 동작하도록
+# total=False 상속 방식으로 선택 필드를 표현합니다.
+class CSVRow(RequiredCSVRow, total=False):
+    memo: str | None
+    tags: str | None
 
 
 CSV_FIELDNAMES: list[str] = [
