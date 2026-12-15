@@ -474,6 +474,20 @@ python -m budget_app -data-dir ./my_data list
 
 ## 12. 주요 명령어 및 사용 예시
 
+### 실행 안내
+
+아래 명령어는 프로그램의 주요 기능과 사용 방법을 보여주는 예시이며, 직접 실행하여 기능을 확인할 수 있습니다.
+
+거래 추가·수정·삭제, 카테고리·예산 변경, CSV 가져오기, 반복 거래 생성처럼 데이터가 바뀌는 명령어는 기존 데이터를 보호하기 위해 별도의 저장 경로(`-data-dir`)를 지정하여 실행하는 것을 권장합니다. `-data-dir`는 반드시 **명령어 앞에** 지정합니다.
+
+```bash
+# 새 저장 폴더는 비어 있으므로 카테고리를 먼저 등록합니다.
+python -m budget_app -data-dir ./test_data category add -name 식비
+python -m budget_app -data-dir ./test_data add
+```
+
+기존 데이터를 그대로 사용하려는 경우에는 `python -m budget_app backup`으로 먼저 백업한 뒤 실행할 수 있습니다.
+
 ### 거래 관리
 
 ```bash
