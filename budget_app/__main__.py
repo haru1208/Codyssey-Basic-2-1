@@ -2,6 +2,12 @@
 import argparse
 import sys
 
+from budget_app.errors import (
+    ExitCode,
+    CSVFormatError,
+    CSVStorageError
+)
+
 from budget_app.repository import TransactionRepository
 from budget_app.category_repository import CategoryRepository
 from budget_app.budget_repository import BudgetRepository
@@ -58,7 +64,7 @@ def positive_amount(value: str) -> int:
         )
 
 
-def main() -> None:
+def main() -> int:
     parser = argparse.ArgumentParser(
         prog="python -m budget_app",
         description="나만의 용돈 기입장",
@@ -131,6 +137,11 @@ def main() -> None:
         dest="from_path",
         required=True
     )
+    import_parser.add_argument(
+        "-strict",
+        action="store_true",
+        help="오류 행이 있으면 전체 가져오기를 취소합니다."
+    )
 
     subparsers.add_parser("backup")
 
@@ -149,12 +160,12 @@ def main() -> None:
 
     args = parser.parse_args()
 
-    repository = TransactionRepository()
-    category_repository = CategoryRepository()
-    budget_repository = BudgetRepository()
-    recurring_repository = RecurringRepository()
-
     try:
+        repository = TransactionRepository()
+        category_repository = CategoryRepository()
+        budget_repository = BudgetRepository()
+        recurring_repository = RecurringRepository()
+
         if args.command == "add":
             handle_add(repository, category_repository)
 
@@ -218,7 +229,8 @@ def main() -> None:
             handle_import(
                 repository,
                 category_repository,
-                args.from_path
+                args.from_path,
+                strict=args.strict
             )
 
         elif args.command == "backup":
@@ -244,11 +256,44 @@ def main() -> None:
         else:
             parser.print_help()
 
-    except (ValueError, OSError) as e:
-        print(f"[오류] {e}")
-        print("[안내] 입력값, 거래 ID 또는 데이터 파일을 확인하세요.")
-        sys.exit(1)
+        return ExitCode.SUCCESS
+
+    except CSVFormatError as e:
+        print(f"[CSV 형식 오류] {e}", file=sys.stderr)
+        print(
+            "[안내] CSV 헤더, 인코딩 및 데이터 형식을 확인하세요.",
+            file=sys.stderr
+        )
+        return ExitCode.CSV_ERROR
+
+    except CSVStorageError as e:
+        print(f"[CSV 저장소 오류] {e}", file=sys.stderr)
+        print(
+            "[안내] 파일 경로, 접근 권한 및 저장 공간을 확인하세요.",
+            file=sys.stderr
+        )
+        return ExitCode.FILE_ERROR
+
+    except ValueError as e:
+        print(f"[입력 오류] {e}", file=sys.stderr)
+        print(
+            "[안내] 입력값 또는 거래 ID를 확인하세요.",
+            file=sys.stderr
+        )
+        return ExitCode.INVALID_INPUT
+
+    except OSError as e:
+        print(f"[파일 오류] {e}", file=sys.stderr)
+        print(
+            "[안내] 데이터 파일의 경로와 접근 권한을 확인하세요.",
+            file=sys.stderr
+        )
+        return ExitCode.FILE_ERROR
+
+    except Exception as e:
+        print(f"[실행 오류] {e}", file=sys.stderr)
+        return ExitCode.GENERAL_ERROR
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

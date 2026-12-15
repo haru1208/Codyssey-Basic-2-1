@@ -1,4 +1,3 @@
-
 import calendar
 import csv
 from pathlib import Path
@@ -18,7 +17,14 @@ from budget_app.service import (
     validate_amount,
     validate_type,
 )
-from budget_app.decorators import measure_time
+from budget_app.decorators import (
+    measure_time,
+    log_operation,
+)
+from budget_app.errors import (
+    CSVFormatError,
+    CSVStorageError,
+)
 
 
 def month_to_date_range(month: str) -> tuple[str, str]:
@@ -32,6 +38,7 @@ def month_to_date_range(month: str) -> tuple[str, str]:
 
 # CSV 내보내기
 @measure_time
+@log_operation
 def export_transactions(
     repository: TransactionRepository,
     out_path: str | Path,
@@ -75,7 +82,7 @@ def export_transactions(
     output_path = Path(out_path)
 
     if output_path.is_dir():
-        raise ValueError(
+        raise CSVStorageError(
             f"저장 경로가 폴더입니다. 파일명을 지정하세요: {out_path}"
         )
 
@@ -88,47 +95,36 @@ def export_transactions(
     try:
         return write_transactions(output_path, transactions)
 
-    except IsADirectoryError:
-        raise ValueError(
-            f"저장 경로가 폴더입니다. 파일명을 지정하세요: {out_path}"
-        ) from None
+    except IsADirectoryError as error:
+        raise CSVStorageError(
+            f"저장 경로가 폴더입니다: {out_path}"
+        ) from error
 
-    except PermissionError:
-        raise ValueError(
+    except PermissionError as error:
+        raise CSVStorageError(
             f"CSV 파일을 저장할 권한이 없습니다: {out_path}"
-        ) from None
+        ) from error
 
-    except FileNotFoundError:
-        folder = output_path.parent
-
-        raise ValueError(
-            f"내보낼 폴더를 찾을 수 없습니다: {folder}"
-        ) from None
+    except FileNotFoundError as error:
+        raise CSVStorageError(
+            f"내보낼 폴더를 찾을 수 없습니다: {output_path.parent}"
+        ) from error
 
     except OSError as error:
-        raise ValueError(
+        raise CSVStorageError(
             f"CSV 파일을 저장하지 못했습니다: {error}"
-        ) from None
+        ) from error
 
 
-# CSV 가져오기
-@measure_time
-def import_transactions(
-    repository: TransactionRepository,
-    category_repository: CategoryRepository,
-    csv_path: str | Path
-) -> tuple[int, int, list[str]]:
+# 1단계: CSV 데이터 읽기 및 검증
+def validate_import_rows(
+    csv_path: str | Path,
+    categories: set[str]
+) -> tuple[list[Transaction], int, list[str]]:
 
-    categories = set(category_repository.load())
-
-    if not categories:
-        raise ValueError(
-            "등록된 카테고리가 없습니다. 먼저 카테고리를 등록하세요."
-        )
-
-    imported_transactions = []
+    imported_transactions: list[Transaction] = []
     skipped_count = 0
-    errors = []
+    errors: list[str] = []
 
     try:
         for line_number, row in read_rows(csv_path):
@@ -205,47 +201,106 @@ def import_transactions(
                     f"{line_number}행: {error}"
                 )
 
-    except FileNotFoundError:
-        raise ValueError(
+    except FileNotFoundError as error:
+        raise CSVStorageError(
             f"CSV 파일을 찾을 수 없습니다: {csv_path}"
-        ) from None
+        ) from error
 
-    except PermissionError:
-        raise ValueError(
+    except PermissionError as error:
+        raise CSVStorageError(
             f"CSV 파일을 읽을 권한이 없습니다: {csv_path}"
-        ) from None
+        ) from error
 
-    except IsADirectoryError:
-        raise ValueError(
+    except IsADirectoryError as error:
+        raise CSVStorageError(
             f"CSV 파일 경로가 폴더입니다: {csv_path}"
-        ) from None
+        ) from error
 
-    except UnicodeDecodeError:
-        raise ValueError(
-            "CSV 파일의 인코딩이 올바르지 않습니다. UTF-8로 저장하세요."
-        ) from None
+    except UnicodeDecodeError as error:
+        raise CSVFormatError(
+            "CSV 파일의 인코딩이 올바르지 않습니다. "
+            "UTF-8로 저장하세요."
+        ) from error
 
     except csv.Error as error:
-        raise ValueError(
+        raise CSVFormatError(
             f"CSV 파일 형식을 읽을 수 없습니다: {error}"
-        ) from None
+        ) from error
+
+    except ValueError as error:
+        raise CSVFormatError(
+            f"CSV 파일 형식 오류: {error}"
+        ) from error
 
     except OSError as error:
-        raise ValueError(
+        raise CSVStorageError(
             f"CSV 파일을 읽지 못했습니다: {error}"
-        ) from None
+        ) from error
 
-    if imported_transactions:
-        try:
-            repository.add_many(imported_transactions)
+    return imported_transactions, skipped_count, errors
 
-        except OSError:
-            raise ValueError(
-                "가져온 거래를 저장하지 못했습니다. 저장 공간과 권한을 확인하세요."
-            ) from None
+
+# 2단계: 검증된 거래 일괄 저장
+def commit_import(
+    repository: TransactionRepository,
+    transactions: list[Transaction]
+) -> None:
+
+    if not transactions:
+        return
+
+    try:
+        # 임시 파일 작성 후 os.replace()로 원자적 저장
+        # 교체 전 저장 실패 시 기존 거래 파일 보존
+        repository.add_many(transactions)
+
+    except OSError as error:
+        raise CSVStorageError(
+            "CSV 가져오기 저장에 실패했습니다. "
+            "기존 거래 파일은 유지되며 가져온 거래는 반영되지 않았습니다. "
+            "저장 공간과 접근 권한을 확인한 후 다시 시도하세요."
+        ) from error
+
+
+# CSV 가져오기
+@measure_time
+@log_operation
+def import_transactions(
+    repository: TransactionRepository,
+    category_repository: CategoryRepository,
+    csv_path: str | Path,
+    *,
+    strict: bool = False
+) -> tuple[int, int, list[str]]:
+
+    categories = set(category_repository.load())
+
+    if not categories:
+        raise ValueError(
+            "등록된 카테고리가 없습니다. 먼저 카테고리를 등록하세요."
+        )
+
+    # 검증 단계에서는 기존 거래 파일을 수정하지 않는다.
+    transactions, skipped_count, errors = validate_import_rows(
+        csv_path,
+        categories
+    )
+
+    # 엄격 모드: 잘못된 행이 하나라도 있으면 전체 저장 취소
+    if strict and errors:
+        details = "\n".join(errors)
+
+        raise CSVFormatError(
+            "CSV 검증 실패로 전체 가져오기를 취소했습니다. "
+            "기존 거래 데이터는 변경되지 않았습니다.\n"
+            f"{details}"
+        )
+
+    # 검증 완료 후에만 정상 거래를 일괄 저장한다.
+    commit_import(repository, transactions)
 
     return (
-        len(imported_transactions),
+        len(transactions),
         skipped_count,
         errors
     )

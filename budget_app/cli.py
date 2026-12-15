@@ -1,4 +1,3 @@
-
 from budget_app.service import (
     add_transaction,
     list_transactions,
@@ -271,6 +270,7 @@ def handle_search(
         q,
         tag
     ):
+
         print_transaction(transaction)
         count += 1
 
@@ -423,13 +423,23 @@ def handle_export(
 def handle_import(
     repository: TransactionRepository,
     category_repository: CategoryRepository,
-    from_path: str
+    from_path: str,
+    *,
+    strict: bool = False
 ) -> None:
+
+    if strict:
+        print("[가져오기 모드] 엄격 모드")
+        print("[안내] 오류 행이 하나라도 있으면 전체 저장을 취소합니다.")
+    else:
+        print("[가져오기 모드] 기본 모드")
+        print("[안내] 오류 행을 제외한 정상 거래만 저장합니다.")
 
     imported_count, skipped_count, errors = import_transactions(
         repository,
         category_repository,
-        from_path
+        from_path,
+        strict=strict
     )
 
     print(

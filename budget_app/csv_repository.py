@@ -1,4 +1,3 @@
-
 import csv
 from pathlib import Path
 from typing import (
@@ -10,6 +9,7 @@ from typing import (
 )
 
 from budget_app.models import Transaction
+from budget_app.errors import CSVFormatError
 
 
 class CSVRow(TypedDict):
@@ -25,11 +25,13 @@ CSV_FIELDNAMES: list[str] = [
     "date", "type", "category", "amount", "memo", "tags"
 ]
 
+
 REQUIRED_COLUMNS: list[str] = [
     "date", "type", "category", "amount"
 ]
 
 
+# CSV 내보내기
 def write_transactions(
     csv_path: str | Path,
     transactions: Iterable[Transaction]
@@ -50,20 +52,30 @@ def write_transactions(
                 "memo": transaction.memo,
                 "tags": ",".join(transaction.tags),
             })
+
             count += 1
 
     return count
 
 
+# CSV 가져오기 및 파일 구조 검증
 def read_rows(
     csv_path: str | Path
 ) -> Iterator[tuple[int, CSVRow]]:
 
     with open(csv_path, "r", encoding="utf-8-sig", newline="") as file:
-        reader = csv.DictReader(file)
+
+        reader = csv.DictReader(file, strict=True)
 
         if reader.fieldnames is None:
-            raise ValueError("CSV 파일이 비어 있습니다.")
+            raise CSVFormatError(
+                "CSV 파일이 비어 있습니다."
+            )
+
+        if len(reader.fieldnames) != len(set(reader.fieldnames)):
+            raise CSVFormatError(
+                "CSV 헤더에 중복된 열이 있습니다."
+            )
 
         missing = [
             column for column in REQUIRED_COLUMNS
@@ -71,9 +83,17 @@ def read_rows(
         ]
 
         if missing:
-            raise ValueError(
-                "CSV 헤더에 필수 열이 없습니다: " + ", ".join(missing)
+            raise CSVFormatError(
+                "CSV 헤더에 필수 열이 없습니다: "
+                + ", ".join(missing)
             )
 
         for row in reader:
+
+            if None in row:
+                raise CSVFormatError(
+                    f"{reader.line_num}행: "
+                    "헤더보다 데이터 열이 많습니다."
+                )
+
             yield reader.line_num, cast(CSVRow, row)
